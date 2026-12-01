@@ -3,6 +3,8 @@ from telebot import types
 
 import os
 bot = telebot.TeleBot(os.environ.get("BOT_TOKEN"))
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import threading
 
 my_text = "Адрес: UQA0gvYSPFevDFWbyqC-KhetaUnhDWJsZHqkRYxAqwhr0F6I\nКошелёк: Тонкипер"
 
@@ -24,5 +26,17 @@ def query_text(inline_query):
 
 # Отправляем
     bot.answer_inline_query(inline_query.id, [res])
-if True:
-    bot.infinity_polling()
+#--- Фейковый веб-сервер для Render ---
+class WebServer(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+def run_web_server():
+    port = int(os.environ.get("PORT", 8080))
+    server = HTTPServer(('0.0.0.0', port), WebServer)
+    server.serve_forever()
+#Запускаем веб-сервер в отдельном потоке
+threading.Thread(target=run_web_server, daemon=True).start()
+#Запускаем самого бота
+print("Бот запущен и работает!")
+bot.infinity_polling()
